@@ -23,6 +23,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         awake.start()
         clipboard.start()
         clipboardPanel = ClipboardPanel(controller: clipboard)
+        // 필요한 권한은 처음 실행할 때 한 번에 묻는다. 메뉴바 아이콘이 먼저 뜨도록 실행이 끝난 뒤에 연다
+        DispatchQueue.main.async { [self] in
+            MainActor.assumeIsolated {
+                awake.requestPermissionOnFirstLaunch()
+                clipboard.requestPermissionOnFirstLaunch()
+            }
+        }
     }
 
     @MainActor func applicationWillTerminate(_ notification: Notification) {

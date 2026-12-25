@@ -73,7 +73,7 @@ final class ClipboardController: ObservableObject {
     /// 클립보드에 넣고 앞에 있는 앱에 ⌘V 를 보낸다. 손쉬운 사용 권한이 없으면 복사만 한다
     func paste(_ item: ClipItem) {
         copy(item)
-        guard Self.canPaste(prompt: true) else { return }
+        guard Self.canPaste(prompt: false) else { return }
         // 팝업이 닫히고 원래 앱이 키 입력을 받을 때까지 잠깐 기다린다
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             let source = CGEventSource(stateID: .combinedSessionState)
@@ -84,6 +84,15 @@ final class ClipboardController: ObservableObject {
                 event?.post(tap: .cghidEventTap)
             }
         }
+    }
+
+    private static let askedPermissionKey = "askedAccessibility"
+
+    /// 처음 실행할 때 한 번 손쉬운 사용 권한을 묻는다. 거절하면 메뉴의 "권한 열기"로 다시 할 수 있다
+    func requestPermissionOnFirstLaunch() {
+        guard !UserDefaults.standard.bool(forKey: Self.askedPermissionKey) else { return }
+        UserDefaults.standard.set(true, forKey: Self.askedPermissionKey)
+        _ = Self.canPaste(prompt: true)
     }
 
     static func canPaste(prompt: Bool) -> Bool {
