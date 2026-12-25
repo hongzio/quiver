@@ -104,11 +104,14 @@ public enum ClipCapture: Equatable {
     static let imageTypes: Set<String> = ["public.png", "public.tiff"]
 
     /// 문서 앱은 텍스트와 함께 미리보기 이미지를 넣으므로 텍스트를 먼저 본다.
-    /// Finder 에서 복사한 파일은 기록하지 않는다
+    /// Finder 에서 복사한 파일(파일 URL 과 이름 텍스트)은 기록하지 않지만,
+    /// 캡처 앱처럼 파일 URL 과 이미지만 넣은 경우는 이미지로 기록한다
     public static func decide(types: [String], text: String?) -> ClipCapture {
         let types = Set(types)
-        guard types.isDisjoint(with: privateTypes), !types.contains("public.file-url") else { return .skip }
-        if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .text }
+        guard types.isDisjoint(with: privateTypes) else { return .skip }
+        let hasText = text.map { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
+        if types.contains("public.file-url") && hasText { return .skip }
+        if hasText { return .text }
         return types.isDisjoint(with: imageTypes) ? .skip : .image
     }
 }

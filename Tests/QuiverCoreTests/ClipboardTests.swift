@@ -83,5 +83,8 @@ final class ClipboardTests: XCTestCase {
         XCTAssertEqual(ClipCapture.decide(types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"], text: "pw"), .skip)
         XCTAssertEqual(ClipCapture.decide(types: ["public.file-url", "public.utf8-plain-text", "public.tiff"], text: "a.txt"), .skip)
         XCTAssertEqual(ClipCapture.decide(types: ["public.html"], text: nil), .skip)
+        // Snapzy 같은 캡처 앱: 저장한 파일 경로와 이미지만 넣는다
+        XCTAssertEqual(ClipCapture.decide(types: ["public.file-url", "public.png", "public.tiff"], text: nil), .image)
+        XCTAssertEqual(ClipCapture.decide(types: ["public.file-url"], text: nil), .skip)
     }
 }
