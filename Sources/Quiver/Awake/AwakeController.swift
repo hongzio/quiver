@@ -25,6 +25,7 @@ final class AwakeController: ObservableObject {
     private let systemAssertion = SleepAssertion(type: kIOPMAssertionTypePreventUserIdleSystemSleep)
     private let displayAssertion = SleepAssertion(type: kIOPMAssertionTypePreventUserIdleDisplaySleep)
     private let lidSleep = LidSleepController()
+    private let lidDisplay = LidDisplayController()
     private var timer: Timer?
 
     init() {
@@ -51,6 +52,7 @@ final class AwakeController: ObservableObject {
         systemAssertion.set(plan.preventSleep)
         displayAssertion.set(plan.keepDisplayOn)
         needsPermission = !lidSleep.apply(wanted: plan.preventLidSleep)
+        lidDisplay.set(watching: plan.preventLidSleep && !needsPermission && !plan.keepDisplayOn)
     }
 
     /// 필요한 권한은 처음 실행할 때 한 번에 묻는다. 거절하면 메뉴의 "권한 설치"로 다시 할 수 있다
@@ -95,6 +97,7 @@ final class AwakeController: ObservableObject {
         timer?.invalidate()
         systemAssertion.set(false)
         displayAssertion.set(false)
+        lidDisplay.set(watching: false)
         lidSleep.apply(wanted: false)
     }
 

@@ -43,5 +43,6 @@ brew install --cask hongzio/quiver/quiver
 - [ ] 처음 실행할 때 암호 창이 뜨고, 입력 후 덮개 닫힘 방지가 켜지는지
 - [ ] 충전 중 + 덮개 닫기: 작업이 계속되는지 (`while true; do date; sleep 5; done >> ~/awake.log`)
 - [ ] 화면 잠금 상태에서 유지되는지
+- [ ] "화면 켜 두기"를 끄고 덮개를 닫으면 화면이 잠기고 꺼지는지 (`pmset -g log | grep "Display is turned"`)
 - [ ] 충전기를 뽑고 꽂을 때 설정이 바뀌는지
 - [ ] 앱 종료 / 강제 종료 후 SleepDisabled 가 0 으로 돌아오는지

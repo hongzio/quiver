@@ -55,4 +55,19 @@ final class AwakeTests: XCTestCase {
         XCTAssertFalse(LidSleepAction.parseSleepDisabled(" SleepDisabled\t\t0\n sleep 1\n"))
         XCTAssertFalse(LidSleepAction.parseSleepDisabled(" sleep 1\n"))
     }
+
+    func testClosingTheLidLocksOnce() {
+        var display = LidDisplay()
+        XCTAssertEqual(display.update(lidClosed: false, hasExternalDisplay: false), .none)
+        XCTAssertEqual(display.update(lidClosed: true, hasExternalDisplay: false), .lockAndSleep)
+        XCTAssertEqual(display.update(lidClosed: true, hasExternalDisplay: false), .sleep)
+        XCTAssertEqual(display.update(lidClosed: false, hasExternalDisplay: false), .none)
+        XCTAssertEqual(display.update(lidClosed: true, hasExternalDisplay: false), .lockAndSleep)
+    }
+
+    func testExternalDisplayIsLeftAloneUntilUnplugged() {
+        var display = LidDisplay()
+        XCTAssertEqual(display.update(lidClosed: true, hasExternalDisplay: true), .none)
+        XCTAssertEqual(display.update(lidClosed: true, hasExternalDisplay: false), .lockAndSleep)
+    }
 }

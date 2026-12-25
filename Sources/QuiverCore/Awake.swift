@@ -88,3 +88,21 @@ public enum LidSleepAction: Equatable {
         }
     }
 }
+
+/// 덮개와 외부 화면의 변화를 받아 내장 화면에 할 일을 정한다
+public struct LidDisplay {
+    public enum Action: Equatable { case none, sleep, lockAndSleep }
+
+    /// 덮개가 닫혀 있고 쓰는 화면이 없는 상태였는지
+    private var wasCovered = false
+
+    public init() {}
+
+    /// 화면 잠금과 끄기는 모든 화면에 적용되므로 외부 화면이 있으면 아무것도 하지 않는다
+    public mutating func update(lidClosed: Bool, hasExternalDisplay: Bool) -> Action {
+        let covered = lidClosed && !hasExternalDisplay
+        defer { wasCovered = covered }
+        guard covered else { return .none }
+        return wasCovered ? .sleep : .lockAndSleep
+    }
+}
