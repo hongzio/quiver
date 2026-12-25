@@ -1,0 +1,48 @@
+# v1.2.3 형식의 태그를 올리면 빌드 → 릴리스 → cask 갱신
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - name: 서명 인증서 가져오기
+        env:
+          SIGNING_P12: ${{ secrets.SIGNING_P12 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          [ -n "$SIGNING_P12" ] || { echo "::error::SIGNING_P12 secret 이 없습니다"; exit 1; }
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 16)"
+          security create-keychain -p "$password" "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$SIGNING_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$SIGNING_P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          # 자체 서명은 '신뢰되지 않음'이라 이름 대신 해시로 지정한다
+          identity="$(security find-identity -p codesigning "$keychain" | awk '/Quiver Dev/ && !found {print $2; found=1}')"
+          [ -n "$identity" ] || { echo "::error::인증서를 찾지 못했습니다"; exit 1; }
+          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+      - run: ./scripts/package.sh "${GITHUB_REF_NAME#v}"
+      - run: gh release create "$GITHUB_REF_NAME" build/Quiver.zip --generate-notes
+      - name: cask 갱신
+        run: |
+          sha=$(shasum -a 256 build/Quiver.zip | cut -d' ' -f1)
+          git fetch --depth 1 origin "$BRANCH"
+          git checkout -B "$BRANCH" FETCH_HEAD
+          ./scripts/write-cask.sh "$GITHUB_REPOSITORY" "${GITHUB_REF_NAME#v}" "$sha"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/quiver.rb
+          git commit -m "quiver $GITHUB_REF_NAME"
+          git push origin "$BRANCH"
