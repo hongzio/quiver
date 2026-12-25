@@ -20,6 +20,7 @@ final class AwakeController: ObservableObject {
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     private static let settingsKey = "awakeSettings"
+    private static let askedPermissionKey = "askedPermission"
     private let monitor = PowerMonitor()
     private let systemAssertion = SleepAssertion(type: kIOPMAssertionTypePreventUserIdleSystemSleep)
     private let displayAssertion = SleepAssertion(type: kIOPMAssertionTypePreventUserIdleDisplaySleep)
@@ -41,6 +42,7 @@ final class AwakeController: ObservableObject {
             MainActor.assumeIsolated { self?.refresh() }
         }
         refresh()
+        requestPermissionsOnFirstLaunch()
     }
 
     func refresh() {
@@ -49,6 +51,17 @@ final class AwakeController: ObservableObject {
         systemAssertion.set(plan.preventSleep)
         displayAssertion.set(plan.keepDisplayOn)
         needsPermission = !lidSleep.apply(wanted: plan.preventLidSleep)
+    }
+
+    /// 필요한 권한은 처음 실행할 때 한 번에 묻는다. 거절하면 메뉴의 "권한 설치"로 다시 할 수 있다
+    private func requestPermissionsOnFirstLaunch() {
+        guard !UserDefaults.standard.bool(forKey: Self.askedPermissionKey) else { return }
+        UserDefaults.standard.set(true, forKey: Self.askedPermissionKey)
+        guard !isRuleInstalled else { return }
+        // 메뉴바 아이콘이 먼저 뜨도록 실행이 끝난 뒤에 암호 창을 연다
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated { self?.installRule() }
+        }
     }
 
     func installRule() {
