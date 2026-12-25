@@ -1,6 +1,6 @@
 cask "quiver" do
-  version "0.1.1"
-  sha256 "33977dac039ceddc2dd29eed34553aafbf9e0e36df7fc3946df6df24152ea85b"
+  version "0.1.2"
+  sha256 "a40050084ed339b0b50622d767da2799a0f05917be167d065a42190a1970972f"
 
   url "https://github.com/hongzio/quiver/releases/download/v#{version}/Quiver.zip"
   name "Quiver"
