@@ -26,7 +26,7 @@ brew install --cask hongzio/quiver/quiver
 `v0.1.0` 형식의 태그를 push 하면 GitHub Actions 가 빌드, 릴리스, `Casks/quiver.rb` 갱신을 한다.
 
 ## 사용
-메뉴바의 번개 아이콘에서 설정. 처음 설치 후에는 Spotlight 에서 Quiver 실행.
+메뉴바의 활 아이콘에서 설정. 처음 설치 후에는 Spotlight 에서 Quiver 실행.
 
 ### 권한
 메뉴바 창의 "권한" 탭에서 모든 권한을 확인하고 켠다. 빠진 권한이 있으면 탭 이름에 ⚠︎ 가 붙고, 그 기능만 동작하지 않는다.

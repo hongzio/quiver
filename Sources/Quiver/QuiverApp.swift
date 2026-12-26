@@ -75,8 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @MainActor private func updateIcon() {
-        let name = awake.isActive ? "bolt.fill" : "bolt.slash"
-        statusItem?.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "Quiver")
+        statusItem?.button?.image = QuiverIcon.image
+        // 잠자기 방지가 꺼져 있으면 아이콘을 흐리게 한다
+        statusItem?.button?.appearsDisabled = !awake.isActive
     }
 
     @MainActor @objc private func togglePopover() {
