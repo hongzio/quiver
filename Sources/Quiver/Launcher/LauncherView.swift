@@ -3,7 +3,7 @@ import SwiftUI
 import QuiverCore
 
 struct LauncherView: View {
-    enum Section: String { case apps, windows }
+    enum Section: String { case search, apps, windows }
 
     @ObservedObject var controller: LauncherController
     @AppStorage("shortcutSection") private var section = Section.apps
@@ -11,6 +11,7 @@ struct LauncherView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Picker("", selection: $section) {
+                Text("런처").tag(Section.search)
                 Text("앱 실행").tag(Section.apps)
                 Text("창 관리").tag(Section.windows)
             }
@@ -19,6 +20,7 @@ struct LauncherView: View {
             .onChange(of: section) { controller.stopRecording() }
 
             switch section {
+            case .search: search
             case .apps: apps
             case .windows: windows
             }
@@ -30,6 +32,7 @@ struct LauncherView: View {
             }
 
             switch section {
+            case .search: Button("기본값으로") { controller.resetSearchShortcut() }
             case .apps: Button("앱 추가…") { controller.addApp() }
             case .windows: Button("기본값으로") { controller.resetWindowShortcuts() }
             }
@@ -38,6 +41,17 @@ struct LauncherView: View {
             Button("Quiver 종료") { NSApplication.shared.terminate(nil) }
         }
         .onDisappear { controller.stopRecording() }
+    }
+
+    @ViewBuilder private var search: some View {
+        Text("단축키를 누르면 화면 가운데에 검색창이 떠요. 앱 이름을 치고 ↩ 로 열어요. 한글 자판으로 친 영어 이름도 찾아요.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 6) {
+            Text("앱 검색").frame(maxWidth: .infinity, alignment: .leading)
+            ShortcutButton(target: .search, combo: controller.searchShortcut, controller: controller)
+        }
     }
 
     @ViewBuilder private var windows: some View {

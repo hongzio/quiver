@@ -40,6 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     @MainActor lazy var launcher = LauncherController()
     @MainActor lazy var permissions = PermissionsController(awake: awake)
     @MainActor private var clipboardPanel: ClipboardPanel?
+    @MainActor private let searchPanel = SearchPanel()
     @MainActor private var statusItem: NSStatusItem?
     @MainActor private let popover = NSPopover()
     private var awakeObserver: AnyCancellable?
@@ -50,12 +51,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         awake.start()
         clipboard.start()
         menuBar.start()
+        launcher.onSearch = { [weak self] in self?.searchPanel.toggle() }
         launcher.start()
         clipboardPanel = ClipboardPanel(controller: clipboard)
         // 필요한 권한은 처음 실행할 때 한 번에 묻는다. 메뉴바 아이콘이 먼저 뜨도록 실행이 끝난 뒤에 연다
         DispatchQueue.main.async { [self] in
             MainActor.assumeIsolated {
                 permissions.requestOnFirstLaunch()
+                searchPanel.warmUp()
             }
         }
     }

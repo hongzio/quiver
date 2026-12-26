@@ -139,6 +139,6 @@ final class ClipboardPanel: NSObject, NSWindowDelegate {
 }
 
 /// 제목 막대 없는 패널도 키 입력을 받게 한다
-private final class KeyablePanel: NSPanel {
+final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
