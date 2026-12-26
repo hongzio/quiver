@@ -16,11 +16,9 @@ final class AwakeController: ObservableObject {
     @Published private(set) var needsPermission = false
 
     var isActive: Bool { plan.preventSleep }
-    var isRuleInstalled: Bool { SudoersRule.isInstalled }
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     private static let settingsKey = "awakeSettings"
-    private static let askedPermissionKey = "askedPermission"
     private let monitor = PowerMonitor()
     private let systemAssertion = SleepAssertion(type: kIOPMAssertionTypePreventUserIdleSystemSleep)
     private let displayAssertion = SleepAssertion(type: kIOPMAssertionTypePreventUserIdleDisplaySleep)
@@ -52,14 +50,6 @@ final class AwakeController: ObservableObject {
         displayAssertion.set(plan.keepDisplayOn)
         needsPermission = !lidSleep.apply(wanted: plan.preventLidSleep)
         lidDisplay.set(watching: plan.preventLidSleep && !needsPermission && !plan.keepDisplayOn)
-    }
-
-    /// 처음 실행할 때 한 번 관리자 암호를 묻는다. 거절하면 메뉴의 "권한 설치"로 다시 할 수 있다
-    func requestPermissionOnFirstLaunch() {
-        guard !UserDefaults.standard.bool(forKey: Self.askedPermissionKey) else { return }
-        UserDefaults.standard.set(true, forKey: Self.askedPermissionKey)
-        guard !isRuleInstalled else { return }
-        installRule()
     }
 
     func installRule() {

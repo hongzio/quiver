@@ -18,14 +18,6 @@ struct ClipboardMenuView: View {
             Text(!status.copied ? "⌘⇧V 로 어디서든 열고 바로 붙여넣기" : "복사했어요")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            if !status.canPaste {
-                Text("바로 붙여넣으려면 손쉬운 사용 권한이 필요해요.")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                Button("권한 열기") {
-                    status.canPaste = ClipboardController.canPaste(prompt: true)
-                }
-            }
 
             Divider()
             HStack {
@@ -35,15 +27,11 @@ struct ClipboardMenuView: View {
                 Button("Quiver 종료") { NSApplication.shared.terminate(nil) }
             }
         }
-        .onAppear {
-            status.copied = false
-            status.canPaste = ClipboardController.canPaste(prompt: false)
-        }
+        .onAppear { status.copied = false }
     }
 }
 
 @MainActor
 private final class MenuStatus: ObservableObject {
     @Published var copied = false
-    @Published var canPaste = ClipboardController.canPaste(prompt: false)
 }

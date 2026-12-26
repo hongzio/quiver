@@ -16,19 +16,8 @@ struct AwakeView: View {
             Stepper("배터리 \(controller.settings.batteryMinimum)% 이하면 해제",
                     value: $controller.settings.batteryMinimum, in: 5...80, step: 5)
 
-            if controller.needsPermission {
-                Text("덮개 닫힘 방지에는 관리자 권한이 한 번 필요해요.")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("권한 설치") { controller.installRule() }
-            }
-
             Divider()
             Toggle("로그인 시 실행", isOn: Binding(get: { controller.launchAtLogin }, set: controller.setLaunchAtLogin))
-            if controller.isRuleInstalled {
-                Button("권한 제거") { controller.removeRule() }
-            }
             Button("Quiver 종료") { NSApplication.shared.terminate(nil) }
         }
         .padding()
