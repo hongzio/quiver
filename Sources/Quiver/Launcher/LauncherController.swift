@@ -16,12 +16,19 @@ final class LauncherController: ObservableObject {
     static let reserved = [KeyCombo(keyCode: kVK_ANSI_V, modifiers: cmdKey | shiftKey): "클립보드 기록"]
 
     private static let key = "appShortcuts"
+    private static let seededKey = "appShortcutsSeeded"
     private var hotKeys: [String: HotKey] = [:]
     private var keyMonitor: Any?
 
     func start() {
         if let data = UserDefaults.standard.data(forKey: Self.key), let saved = try? AppShortcuts.decode(data) {
             shortcuts = saved
+        }
+        // 기본 단축키는 처음 한 번만 넣는다. 나중에 지운 것이 다시 생기지 않게 한다
+        if !UserDefaults.standard.bool(forKey: Self.seededKey) {
+            shortcuts.addDefaults { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+            save()
+            UserDefaults.standard.set(true, forKey: Self.seededKey)
         }
         registerAll()
     }

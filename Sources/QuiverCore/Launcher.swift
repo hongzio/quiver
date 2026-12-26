@@ -105,6 +105,15 @@ public struct AppShortcuts: Equatable {
         items[index].combo = nil
     }
 
+    /// 처음 실행할 때 넣는 기본 단축키. 설치된 앱만 넣고, 이미 있는 앱이나 이미 쓰는 단축키는 건너뛴다
+    public mutating func addDefaults(_ defaults: [DefaultShortcut] = DefaultShortcut.all, isInstalled: (String) -> Bool) {
+        for shortcut in defaults {
+            guard let id = shortcut.bundleIDs.first(where: isInstalled),
+                  !items.contains(where: { $0.bundleID == id || $0.combo == shortcut.combo }) else { continue }
+            items.append(AppShortcut(bundleID: id, combo: shortcut.combo))
+        }
+    }
+
     public func encoded() throws -> Data {
         try JSONEncoder().encode(items)
     }
@@ -112,6 +121,28 @@ public struct AppShortcuts: Equatable {
     public static func decode(_ data: Data) throws -> AppShortcuts {
         AppShortcuts(try JSONDecoder().decode([AppShortcut].self, from: data))
     }
+}
+
+/// 기본 단축키 하나. 같은 앱이 배포처에 따라 번들 ID 가 다르면 앞의 것부터 찾는다
+public struct DefaultShortcut {
+    public var bundleIDs: [String]
+    public var combo: KeyCombo
+
+    public init(_ bundleIDs: [String], keyCode: Int, modifiers: Int = KeyCombo.option) {
+        self.bundleIDs = bundleIDs
+        self.combo = KeyCombo(keyCode: keyCode, modifiers: modifiers)
+    }
+
+    public static let all = [
+        DefaultShortcut(["com.1password.1password", "com.agilebits.onepassword7"], keyCode: 18), // ⌥1
+        DefaultShortcut(["com.google.Chrome"], keyCode: 8), // ⌥C
+        DefaultShortcut(["com.brave.Browser"], keyCode: 11), // ⌥B
+        DefaultShortcut(["com.mitchellh.ghostty"], keyCode: 5), // ⌥G
+        DefaultShortcut(["com.linear"], keyCode: 37), // ⌥L
+        DefaultShortcut(["notion.id"], keyCode: 45), // ⌥N
+        DefaultShortcut(["com.tinyspeck.slackmacgap"], keyCode: 1), // ⌥S
+        DefaultShortcut(["ru.keepcoder.Telegram", "org.telegram.desktop"], keyCode: 17), // ⌥T
+    ]
 }
 
 /// 단축키를 눌렀을 때 할 일. 이미 맨 앞에 있는 앱이면 숨겨서 같은 키로 오갈 수 있게 한다

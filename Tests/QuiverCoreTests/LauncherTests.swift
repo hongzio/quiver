@@ -48,6 +48,26 @@ final class LauncherTests: XCTestCase {
         XCTAssertEqual(try AppShortcuts.decode(shortcuts.encoded()), shortcuts)
     }
 
+    func testDefaultsOnlyForInstalledAppsAndFreeKeys() {
+        XCTAssertEqual(DefaultShortcut.all.map(\.combo.display), ["⌥1", "⌥C", "⌥B", "⌥G", "⌥L", "⌥N", "⌥S", "⌥T"])
+        let defaults = [
+            DefaultShortcut(["a7", "a"], keyCode: 18),
+            DefaultShortcut(["b"], keyCode: 8),
+            DefaultShortcut(["c"], keyCode: 11),
+            DefaultShortcut(["d"], keyCode: 5),
+        ]
+        // c 는 이미 다른 키로 있고, ⌥G 는 사용자가 x 에 줬다
+        var shortcuts = AppShortcuts([AppShortcut(bundleID: "c", combo: optionOne),
+                                      AppShortcut(bundleID: "x", combo: KeyCombo(keyCode: 5, modifiers: KeyCombo.option))])
+        shortcuts.addDefaults(defaults) { ["a", "c", "d"].contains($0) }
+        XCTAssertEqual(shortcuts.items.map(\.bundleID), ["c", "x"])
+        // ⌥1 이 이미 c 에 있어서 a 도 빠진다. c 를 비우면 a 가 들어간다
+        shortcuts.clear("c")
+        shortcuts.addDefaults(defaults) { ["a", "c", "d"].contains($0) }
+        XCTAssertEqual(shortcuts.items.map(\.bundleID), ["c", "x", "a"])
+        XCTAssertEqual(shortcuts.items[2].combo, optionOne)
+    }
+
     func testFrontmostAppIsHidden() {
         XCTAssertEqual(LaunchAction.decide(isFrontmost: true), .hide)
         XCTAssertEqual(LaunchAction.decide(isFrontmost: false), .open)
