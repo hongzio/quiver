@@ -66,7 +66,7 @@ private struct Row: View {
     private var purpose: String {
         switch kind {
         case .admin: "잠자기 방지 · 덮개를 닫아도 깨어 있기"
-        case .accessibility: "클립보드 · 고른 항목 바로 붙여넣기"
+        case .accessibility: "클립보드 바로 붙여넣기 · 창 관리"
         case .fullDiskAccess: "메뉴바 · 앱 아이콘 보임/숨김/끔"
         }
     }
