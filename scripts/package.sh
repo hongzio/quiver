@@ -1,15 +1,17 @@
 #!/bin/bash
-# CI 전용: 유니버설 Quiver.app 을 만들어 build/Quiver.zip 으로 묶는다. 사용: package.sh <version>
+# CI 전용: Apple Silicon 용 Quiver.app 을 만들어 build/Quiver.zip 으로 묶는다. 사용: package.sh <version>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version="$1"
-flags=(-c release --arch arm64 --arch x86_64)
+flags=(-c release --arch arm64)
 
 swift build "${flags[@]}"
 app="build/Quiver.app"
 rm -rf build
 mkdir -p "$app/Contents/MacOS"
 cp "$(swift build "${flags[@]}" --show-bin-path)/Quiver" "$app/Contents/MacOS/Quiver"
+# 디버그 심볼을 빼면 실행 파일이 절반 이하로 준다. 서명보다 먼저 해야 한다
+strip "$app/Contents/MacOS/Quiver"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

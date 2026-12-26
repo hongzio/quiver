@@ -28,6 +28,7 @@ final class ClipboardPanel: NSObject, NSWindowDelegate {
     }
 
     private func open() {
+        controller.poll()
         state.query = ""
         state.selection = controller.history.items.first?.id
         let panel = self.panel ?? makePanel()
@@ -52,6 +53,9 @@ final class ClipboardPanel: NSObject, NSWindowDelegate {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         panel?.orderOut(nil)
+        // 닫혀 있는 동안 SwiftUI 화면과 썸네일을 들고 있지 않는다
+        panel?.contentView = nil
+        MemoryRelief.later()
     }
 
     private func pick(_ item: ClipItem) {

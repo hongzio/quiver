@@ -112,13 +112,24 @@ final class MenuBarController: NSObject, ObservableObject {
         toggleReveal()
     }
 
+    /// 정렬과 화면 그리기마다 Launch Services 에 묻지 않도록 이름은 기억해 둔다 (몇십 개라 작다)
+    private static var names: [String: String] = [:]
+
     static func name(of bundleID: String) -> String {
+        if let name = names[bundleID] { return name }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
-        return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        names[bundleID] = name
+        return name
     }
 
+    /// 아이콘은 기억하지 않고, 작은 크기만 그리게 해서 큰 해상도를 풀지 않는다
     static func icon(of bundleID: String) -> NSImage? {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map { NSWorkspace.shared.icon(forFile: $0.path) }
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map {
+            let icon = NSWorkspace.shared.icon(forFile: $0.path)
+            icon.size = NSSize(width: 18, height: 18)
+            return icon
+        }
     }
 }
 

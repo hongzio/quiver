@@ -6,6 +6,8 @@ import QuiverCore
 final class LidSleepController {
     private let ownedKey = "lidSleepOwned"
     private var watchdog: Process?
+    /// 감시 프로세스의 표준 입력. Quiver 가 어떻게 죽든 커널이 쓰는 쪽을 닫아 감시 프로세스가 깨어난다
+    private var lifeline: Pipe?
 
     private var isOwned: Bool {
         get { UserDefaults.standard.bool(forKey: ownedKey) }
@@ -41,19 +43,27 @@ final class LidSleepController {
         run("/usr/bin/sudo", ["-n", "/usr/bin/pmset", "-a", "disablesleep", on ? "1" : "0"]).status == 0
     }
 
-    /// 앱이 비정상 종료되면 잠자기 설정을 되돌리는 셸 프로세스
+    /// 앱이 비정상 종료되면 잠자기 설정을 되돌리는 셸 프로세스.
+    /// 주기적으로 확인하지 않고 표준 입력이 끝날 때까지(Quiver 가 죽을 때까지) 잠들어 있다
     private func startWatchdog() {
         stopWatchdog()
         let script = """
-        while /bin/kill -0 "$1" 2>/dev/null; do /bin/sleep 5; done
+        while read -r _; do :; done
         /usr/bin/sudo -n /usr/bin/pmset -a disablesleep 0
         """
         let process = Process()
+        let pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", script, "quiver-watchdog", String(ProcessInfo.processInfo.processIdentifier)]
+        process.arguments = ["-c", script, "quiver-watchdog"]
+        process.standardInput = pipe
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
         do {
             try process.run()
+            // 읽는 쪽은 감시 프로세스만 가진다
+            try? pipe.fileHandleForReading.close()
             watchdog = process
+            lifeline = pipe
         } catch {
             NSLog("Quiver: watchdog 실행 실패: \(error)")
         }
@@ -63,6 +73,8 @@ final class LidSleepController {
         watchdog?.terminate()
         watchdog?.waitUntilExit()
         watchdog = nil
+        try? lifeline?.fileHandleForWriting.close()
+        lifeline = nil
     }
 
     private func run(_ path: String, _ arguments: [String]) -> (status: Int32, output: String) {

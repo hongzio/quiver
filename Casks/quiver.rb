@@ -8,6 +8,7 @@ cask "quiver" do
   homepage "https://github.com/hongzio/quiver"
 
   depends_on macos: :sonoma
+  depends_on arch: :arm64
 
   app "Quiver.app"
 

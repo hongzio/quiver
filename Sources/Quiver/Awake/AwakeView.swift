@@ -22,7 +22,7 @@ struct AwakeView: View {
         }
         .padding()
         .frame(width: 280)
-        .onAppear { controller.refresh() }
+        .onAppear { controller.refresh(force: true) }
     }
 
     private var status: String {

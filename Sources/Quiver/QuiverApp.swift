@@ -33,7 +33,7 @@ enum QuiverMain {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     @MainActor lazy var awake = AwakeController()
     @MainActor lazy var clipboard = ClipboardController()
     @MainActor lazy var menuBar = MenuBarController()
@@ -69,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
         popover.behavior = .transient
         popover.animates = false
+        popover.delegate = self
         updateIcon()
         awakeObserver = awake.objectWillChange.sink { [weak self] _ in
             // objectWillChange 는 값이 바뀌기 전에 오므로 다음 차례에 읽는다
@@ -97,6 +98,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    /// 닫혀 있는 동안 SwiftUI 화면을 들고 있지 않는다. 열 때마다 새로 만든다
+    nonisolated func popoverDidClose(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            popover.contentViewController = nil
+            MemoryRelief.later()
+        }
     }
 
     @MainActor func applicationWillTerminate(_ notification: Notification) {
