@@ -61,14 +61,14 @@ final class LidDisplayController {
     private func update(lidClosed: Bool) {
         switch display.update(lidClosed: lidClosed, hasExternalDisplay: hasExternalDisplay) {
         case .none: break
-        case .sleep: sleepDisplay()
+        case .sleep: Self.sleepDisplay()
         case .lockAndSleep:
             lockScreen()
-            sleepDisplay()
+            Self.sleepDisplay()
         }
     }
 
-    private func sleepDisplay() {
+    static func sleepDisplay() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["displaysleepnow"]

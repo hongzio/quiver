@@ -26,6 +26,9 @@ final class AwakeController: ObservableObject {
     private let lidSleep = LidSleepController()
     private let lidDisplay = LidDisplayController()
     private var wakeObserver: NSObjectProtocol?
+    private var lockObservers: [NSObjectProtocol] = []
+    /// 화면이 잠겨 있으면 화면 켜두기를 잠시 풀어 화면이 꺼지게 한다. 시스템 잠자기 방지는 그대로다
+    private var isScreenLocked = false
     /// 마지막으로 pmset 에 맞춘 덮개 설정. 같으면 pmset 을 다시 부르지 않는다
     private var appliedLidSleep: Bool?
 
@@ -45,7 +48,22 @@ final class AwakeController: ObservableObject {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh(force: true) }
         }
+        // 화면 잠금 알림은 공개 상수가 없어 이름으로 받는다
+        let distributed = DistributedNotificationCenter.default()
+        for (name, locked) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+            lockObservers.append(distributed.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.screenLocked(locked) }
+            })
+        }
         refresh(force: true)
+    }
+
+    private func screenLocked(_ locked: Bool) {
+        guard locked != isScreenLocked else { return }
+        isScreenLocked = locked
+        refresh()
+        // 화면 켜 두기 중에 잠갔으면 기다리지 않고 바로 끈다
+        if locked && plan.keepDisplayOn { LidDisplayController.sleepDisplay() }
     }
 
     /// 전원 알림(배터리 1% 마다 온다)에는 바뀐 것만 반영한다. force 면 pmset 상태도 다시 읽는다
@@ -55,7 +73,7 @@ final class AwakeController: ObservableObject {
         let plan = AwakePlan.make(settings: settings, state: state)
         if plan != self.plan { self.plan = plan }
         systemAssertion.set(plan.preventSleep)
-        displayAssertion.set(plan.keepDisplayOn)
+        displayAssertion.set(plan.keepDisplayOn && !isScreenLocked)
         if force || needsPermission || appliedLidSleep != plan.preventLidSleep {
             let ok = lidSleep.apply(wanted: plan.preventLidSleep)
             appliedLidSleep = ok ? plan.preventLidSleep : nil
@@ -93,6 +111,8 @@ final class AwakeController: ObservableObject {
 
     func shutdown() {
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        lockObservers.forEach(DistributedNotificationCenter.default().removeObserver)
+        lockObservers = []
         systemAssertion.set(false)
         displayAssertion.set(false)
         lidDisplay.set(watching: false)
