@@ -8,7 +8,8 @@ flags=(-c release --arch arm64)
 swift build "${flags[@]}"
 app="build/Quiver.app"
 rm -rf build
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp "$(swift build "${flags[@]}" --show-bin-path)/Quiver" "$app/Contents/MacOS/Quiver"
 # 디버그 심볼을 빼면 실행 파일이 절반 이하로 준다. 서명보다 먼저 해야 한다
 strip "$app/Contents/MacOS/Quiver"
@@ -20,6 +21,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key><string>local.quiver</string>
     <key>CFBundleName</key><string>Quiver</string>
     <key>CFBundleExecutable</key><string>Quiver</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
