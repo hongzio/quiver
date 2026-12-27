@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     @MainActor lazy var clipboard = ClipboardController()
     @MainActor lazy var menuBar = MenuBarController()
     @MainActor lazy var launcher = LauncherController()
+    @MainActor lazy var input = InputController()
     @MainActor lazy var permissions = PermissionsController(awake: awake)
     @MainActor private var clipboardPanel: ClipboardPanel?
     @MainActor private let searchPanel = SearchPanel()
@@ -53,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menuBar.start()
         launcher.onSearch = { [weak self] in self?.searchPanel.toggle() }
         launcher.start()
+        input.start()
         clipboardPanel = ClipboardPanel(controller: clipboard)
         // 필요한 권한은 처음 실행할 때 한 번에 묻는다. 메뉴바 아이콘이 먼저 뜨도록 실행이 끝난 뒤에 연다
         DispatchQueue.main.async { [self] in
@@ -94,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         // 열 때마다 새로 만들어 각 탭이 최신 상태를 읽게 한다
         permissions.refresh()
-        let controller = NSHostingController(rootView: RootView(awake: awake, clipboard: clipboard, menuBar: menuBar, launcher: launcher, permissions: permissions))
+        let controller = NSHostingController(rootView: RootView(awake: awake, clipboard: clipboard, menuBar: menuBar, launcher: launcher, input: input, permissions: permissions))
         controller.sizingOptions = .preferredContentSize
         popover.contentViewController = controller
         // 검색창 등에 입력할 수 있게 앱을 앞으로 가져온다
@@ -116,16 +118,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         clipboard.shutdown()
         menuBar.shutdown()
         launcher.shutdown()
+        input.shutdown()
     }
 }
 
 private struct RootView: View {
-    enum Tab: String { case awake, clipboard, menuBar, launcher, permissions }
+    enum Tab: String { case awake, clipboard, menuBar, launcher, input, permissions }
 
     @ObservedObject var awake: AwakeController
     @ObservedObject var clipboard: ClipboardController
     @ObservedObject var menuBar: MenuBarController
     @ObservedObject var launcher: LauncherController
+    @ObservedObject var input: InputController
     @ObservedObject var permissions: PermissionsController
     @AppStorage("menuTab") private var tab = Tab.awake
 
@@ -136,6 +140,7 @@ private struct RootView: View {
                 Text("클립보드").tag(Tab.clipboard)
                 Text("메뉴바").tag(Tab.menuBar)
                 Text("단축키").tag(Tab.launcher)
+                Text("입력").tag(Tab.input)
                 // 빠진 권한이 있으면 탭 이름에 표시한다
                 Text(permissions.missingCount == 0 ? "권한" : "권한 ⚠︎").tag(Tab.permissions)
             }
@@ -158,6 +163,11 @@ private struct RootView: View {
                 LauncherView(controller: launcher)
                     .padding()
                     .frame(width: 280)
+            case .input:
+                // 키 이름이 잘리지 않게 넓힌다. 탭 막대가 이보다 넓어서 창 크기는 그대로다
+                InputView(controller: input)
+                    .padding()
+                    .frame(width: 400)
             case .permissions:
                 PermissionsView(controller: permissions)
                     .padding()
