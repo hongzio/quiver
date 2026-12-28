@@ -142,6 +142,10 @@ public struct DefaultShortcut {
         DefaultShortcut(["notion.id"], keyCode: 45), // ⌥N
         DefaultShortcut(["com.tinyspeck.slackmacgap"], keyCode: 1), // ⌥S
         DefaultShortcut(["ru.keepcoder.Telegram", "org.telegram.desktop"], keyCode: 17), // ⌥T
+        DefaultShortcut(["org.mozilla.firefox"], keyCode: 3), // ⌥F
+        DefaultShortcut(["com.bitwarden.desktop"], keyCode: 13), // ⌥W
+        DefaultShortcut(["md.obsidian"], keyCode: 31), // ⌥O
+        DefaultShortcut(["com.kakao.KakaoTalkMac"], keyCode: 40), // ⌥K
     ]
 }
 

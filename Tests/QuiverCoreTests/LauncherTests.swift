@@ -49,7 +49,7 @@ final class LauncherTests: XCTestCase {
     }
 
     func testDefaultsOnlyForInstalledAppsAndFreeKeys() {
-        XCTAssertEqual(DefaultShortcut.all.map(\.combo.display), ["⌥1", "⌥C", "⌥B", "⌥G", "⌥L", "⌥N", "⌥S", "⌥T"])
+        XCTAssertEqual(DefaultShortcut.all.map(\.combo.display), ["⌥1", "⌥C", "⌥B", "⌥G", "⌥L", "⌥N", "⌥S", "⌥T", "⌥F", "⌥W", "⌥O", "⌥K"])
         let defaults = [
             DefaultShortcut(["a7", "a"], keyCode: 18),
             DefaultShortcut(["b"], keyCode: 8),
