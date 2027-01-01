@@ -3,6 +3,7 @@ import Carbon
 import QuiverCore
 
 /// 단축키(⌥Space)로 화면 가운데에 여는 앱 검색 창. "dic" 으로 네이버 사전 모드에 들어갈 수 있다.
+/// 수식을 치면 첫 줄에 계산 결과를 보인다.
 /// 앱을 활성화하지 않는 패널이라 닫으면 원래 앱이 그대로 앞에 남는다.
 /// 바로 뜨도록 패널과 결과 줄은 미리 만들어 두고 닫아도 버리지 않는다. 글자를 칠 때는 줄 내용만 바꾼다.
 /// SwiftUI 는 결과가 바뀔 때마다 줄을 새로 만들어 느려서 AppKit 으로 그린다
@@ -16,7 +17,7 @@ final class SearchPanel: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private var icons: [String: NSImage] = [:]
     private var query = ""
     private var mode = Mode.apps
-    private var results: [AppEntry] = []
+    private var results: [Row] = []
     /// 사전 모드에서 지금 보이는 낱말들. 첫 줄은 친 글자 그대로 찾기
     private var words: [NaverDictionary.Suggestion] = []
     private var suggestions: [NaverDictionary.Suggestion] = []
@@ -25,6 +26,11 @@ final class SearchPanel: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     private var rowCount: Int { mode == .apps ? results.count : words.count }
 
     private enum Mode { case apps, dictionary }
+    /// 앱 검색에서 보이는 한 줄
+    private enum Row {
+        case answer(Calculator.Answer)
+        case app(AppEntry)
+    }
     /// 앱 경로별 실행 횟수
     private var launches = UserDefaults.standard.dictionary(forKey: SearchPanel.launchesKey) as? [String: Int] ?? [:]
 
@@ -122,12 +128,19 @@ final class SearchPanel: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             searchDictionary()
             return
         }
-        let results = index.rank(query, launches: launches, limit: SearchContentView.maxRows)
+        var results: [Row] = []
+        if let answer = Calculator.answer(query) { results.append(.answer(answer)) }
+        results += index.rank(query, launches: launches, limit: SearchContentView.maxRows - results.count).map(Row.app)
         let countChanged = results.count != self.results.count
         self.results = results
         selection = 0
         if countChanged { resize() }
-        content?.show(results.map { ($0.name, "", icon(for: $0)) }, selection: selection)
+        content?.show(results.map { row in
+            switch row {
+            case .answer(let answer): (answer.display, "결과 복사", SearchIcons.equal)
+            case .app(let app): (app.name, "", icon(for: app))
+            }
+        }, selection: selection)
     }
 
     private func icon(for app: AppEntry) -> NSImage {
@@ -150,7 +163,19 @@ final class SearchPanel: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             return
         }
         guard results.indices.contains(row) else { return }
-        let app = results[row]
+        switch results[row] {
+        case .answer(let answer): copy(answer)
+        case .app(let app): open(app)
+        }
+    }
+
+    private func copy(_ answer: Calculator.Answer) {
+        close()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(answer.plain, forType: .string)
+    }
+
+    private func open(_ app: AppEntry) {
         launches[app.path, default: 0] += 1
         UserDefaults.standard.set(launches, forKey: Self.launchesKey)
         if app.path == NaverDictionary.command.path {
@@ -513,6 +538,7 @@ private enum SearchIcons {
     static let fieldBook = symbol("character.book.closed", size: 20)
     static let magnifier = symbol("magnifyingglass", size: 18)
     static let book = symbol("text.book.closed", size: 18)
+    static let equal = symbol("equal", size: 18)
 
     /// 앱 목록에 섞이는 사전 명령. 앱 아이콘처럼 보이게 초록 바탕에 흰 책을 그린다
     static let dictionary: NSImage = {
